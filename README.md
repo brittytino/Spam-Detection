@@ -31,4 +31,5 @@ bun run lint
 
 ## License
 
-Private repository. All rights reserved.
+Released under the [MIT License](LICENSE).
+
