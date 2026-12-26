@@ -5,7 +5,7 @@ import type { MailAttachment, MailLink } from "./engine/mail.ts";
 import type { Signal } from "./engine/signals.ts";
 
 export type Folder = "inbox" | "spam" | "trash";
-export type Source = "text" | "image" | "mail" | "sample";
+export type Source = "text" | "image" | "mail" | "chat" | "sample";
 export interface Draft {
   source: Source;
   fromName: string;
@@ -17,6 +17,8 @@ export interface Draft {
   attachments: MailAttachment[];
   authFailures: string[];
   date: string;
+  /** Where it lives in a connected mailbox. */
+  remote?: { provider: "gmail" | "outlook"; id: string };
 }
 export interface Message extends Draft {
   id: string;
@@ -132,7 +134,7 @@ export function reasonsOf(r: Result): string[] {
 /** Scores each message, files it, and returns how many were new. */
 export async function addMessages(drafts: Draft[], onProgress?: (n: number) => void): Promise<Message[]> {
   await opened;
-  const same = (d: Draft) => `${d.fromEmail}|${d.subject}|${d.text.slice(0, 300)}|${d.source === "mail" ? d.date : ""}`;
+  const same = (d: Draft) => d.remote ? `${d.remote.provider}:${d.remote.id}` : `${d.fromEmail}|${d.subject}|${d.text.slice(0, 300)}|${d.source === "mail" || d.source === "chat" ? d.date : ""}`;
   const seen = new Set(state.messages.map(same));
   const added: Message[] = [];
   for (let i = 0; i < drafts.length; i++) {
@@ -170,8 +172,14 @@ export function update(ids: string[], patch: Partial<Message>) {
 
 export const trash = (m: Message) => update([m.id], { folder: "trash", restoreTo: m.folder === "trash" ? m.restoreTo : m.folder });
 
+const GONE = "connect:gone";
+/** Mailbox messages deleted here for good, so the next sync doesn't bring them back. */
+export const deletedRemotes = (): string[] => { try { return JSON.parse(localStorage.getItem(GONE) ?? "[]"); } catch { return []; } };
+
 export function remove(ids: string[]) {
   const gone = new Set(ids);
+  const remotes = state.messages.flatMap((m) => (gone.has(m.id) && m.remote ? [m.remote.id] : []));
+  if (remotes.length) localStorage.setItem(GONE, JSON.stringify([...deletedRemotes(), ...remotes].slice(-3000)));
   set({ messages: state.messages.filter((m) => !gone.has(m.id)) });
   return write((tx) => ids.forEach((id) => tx.objectStore("messages").delete(id)));
 }
@@ -220,6 +228,8 @@ export function forgetLearning() {
 }
 
 export function eraseEverything() {
+  for (const p of ["gmail", "outlook"]) { localStorage.removeItem(`connect:${p}`); sessionStorage.removeItem(`token:${p}`); }
+  localStorage.removeItem(GONE);
   set({ messages: [], corrections: {}, senders: {} });
   return write((tx) => {
     tx.objectStore("messages").clear();
@@ -239,11 +249,12 @@ function validMessage(v: unknown): v is Message {
   return (
     !!m && typeof m === "object" &&
     [m.id, m.text, m.subject, m.fromName, m.fromEmail, m.replyTo, m.date].every(isText) &&
-    ["text", "image", "mail", "sample"].includes(m.source) && FOLDERS.includes(m.folder) && FOLDERS.includes(m.restoreTo) &&
+    ["text", "image", "mail", "chat", "sample"].includes(m.source) && FOLDERS.includes(m.folder) && FOLDERS.includes(m.restoreTo) &&
     ["clean", "unsure", "spam"].includes(m.verdict) && typeof m.probability === "number" && typeof m.read === "boolean" &&
     Array.isArray(m.reasons) && m.reasons.every(isText) && Array.isArray(m.authFailures) && m.authFailures.every(isText) &&
     Array.isArray(m.links) && m.links.every((l) => l && isText(l.href) && isText(l.label)) &&
     Array.isArray(m.attachments) && m.attachments.every((a) => a && isText(a.name) && isText(a.type)) &&
+    (m.remote === undefined || (["gmail", "outlook"].includes(m.remote?.provider) && isText(m.remote.id))) &&
     !Number.isNaN(Date.parse(m.date))
   );
 }

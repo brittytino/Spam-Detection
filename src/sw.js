@@ -37,7 +37,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.method === "POST" && url.pathname === "/share") return e.respondWith(receiveShare(request));
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") return e.respondWith(fetch(request).catch(() => caches.match("/index.html")));
   if (url.pathname.startsWith("/ocr/")) return e.respondWith(cacheFirst(READER, request));
   if (url.pathname.startsWith("/assets/")) return e.respondWith(cacheFirst(APP, request));

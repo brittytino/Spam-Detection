@@ -1,6 +1,7 @@
 // Drives the production build in a real browser. Needs Playwright and `npm run build` first.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const PORT = 4199, URL_ = `http://localhost:${PORT}`;
@@ -104,6 +105,86 @@ const tests = {
     await page.getByText("asha@studio.example").waitFor();
     await done();
   },
+  async "Gmail: connect, sort, move spam, and refuse a forged return"() {
+    const { page, context } = await open("/connect");
+    const sent = [];
+    const b64 = (s) => Buffer.from(s).toString("base64url");
+    const mail = {
+      a: { id: "a", internalDate: "1790000000000", payload: { mimeType: "text/plain", headers: [{ name: "From", value: "PayPal <x@paypa1-secure.com>" }, { name: "Subject", value: "Account limited" }], body: { data: b64("Your account has been limited. Verify your identity now.") } } },
+      b: { id: "b", internalDate: "1790000100000", payload: { mimeType: "text/plain", headers: [{ name: "From", value: "José <jose@home.example>" }, { name: "Subject", value: "Café" }], body: { data: b64("Hey, are we still on for dinner on Friday? I booked a table.") } } },
+    };
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    await context.route("https://accounts.google.com/**", (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      assert.match(q.get("scope"), /gmail\.modify$/);
+      return r.fulfill({ status: 302, headers: { location: `${q.get("redirect_uri")}#state=${q.get("state")}&access_token=T1&expires_in=3599&scope=${q.get("scope")}` } });
+    });
+    await context.route("https://gmail.googleapis.com/**", (r) => {
+      const url = new URL(r.request().url()), id = url.pathname.split("/").pop();
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      assert.equal(r.request().headers().authorization, "Bearer T1");
+      if (id === "batchModify") { sent.push(r.request().postDataJSON()); return r.fulfill({ status: 204, headers: cors }); }
+      return r.fulfill({ headers: cors, json: id === "messages" ? { messages: [{ id: "a" }, { id: "b" }] } : mail[id] });
+    });
+    page.on("dialog", (d) => d.accept());
+    const gmail = page.getByRole("region", { name: "Gmail" });
+    await gmail.getByText("One-time setup").click();
+    await gmail.getByLabel("Client ID").fill("123-abc.apps.googleusercontent.com");
+    await gmail.getByRole("button", { name: "Save client ID" }).click();
+    await gmail.getByLabel(/own spam folder/).check();
+    await gmail.getByRole("button", { name: "Connect Gmail" }).click();
+    await gmail.getByRole("button", { name: "Check my inbox" }).click();
+    await page.getByText("2 new messages, 1 of them spam").waitFor();
+    assert.equal(new URL(page.url()).hash, "", "token left in the address bar");
+    await gmail.getByRole("button", { name: "Check my inbox" }).click();
+    await page.getByText("No new messages").waitFor();
+    await gmail.getByRole("button", { name: "Move to Gmail spam" }).click();
+    await page.getByText("1 moved to spam in Gmail").waitFor();
+    assert.deepEqual(sent, [{ ids: ["a"], addLabelIds: ["SPAM"], removeLabelIds: ["INBOX"] }]);
+    await page.goto(URL_ + "/mailbox");
+    await page.getByText("José").waitFor();
+    await page.goto("about:blank");
+    await page.goto(URL_ + "/connect#state=forged&access_token=EVIL&scope=gmail.readonly");
+    await page.getByText("didn't start here").waitFor();
+    await context.close();
+  },
+  async "Outlook: connect with PKCE and sort"() {
+    const { page, context } = await open("/connect");
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    let challenge = "";
+    await context.route("https://login.microsoftonline.com/**", async (r) => {
+      const url = new URL(r.request().url());
+      if (url.pathname.endsWith("/authorize")) {
+        challenge = url.searchParams.get("code_challenge");
+        return r.fulfill({ status: 302, headers: { location: `${url.searchParams.get("redirect_uri")}#code=C1&state=${url.searchParams.get("state")}` } });
+      }
+      const form = new URLSearchParams(r.request().postData());
+      assert.equal(createHash("sha256").update(form.get("code_verifier")).digest("base64url"), challenge);
+      return r.fulfill({ headers: cors, json: { access_token: "T2", expires_in: 3600, scope: "https://graph.microsoft.com/Mail.Read" } });
+    });
+    await context.route("https://graph.microsoft.com/**", (r) => {
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      if (r.request().url().includes("/attachments")) return r.fulfill({ headers: cors, json: { value: [{ name: "invoice.pdf.exe", contentType: "application/octet-stream" }] } });
+      return r.fulfill({ headers: cors, json: { value: [{ id: "x", subject: "Invoice", from: { emailAddress: { name: "DHL", address: "a@parcel.top" } }, replyTo: [], receivedDateTime: "2026-12-01T10:00:00Z", hasAttachments: true, body: { contentType: "html", content: "<p>Your parcel is on hold, pay the fee</p>" } }] } });
+    });
+    const outlook = page.getByRole("region", { name: "Outlook" });
+    await outlook.getByText("One-time setup").click();
+    await outlook.getByLabel("Client ID").fill("11111111-2222-3333-4444-555555555555");
+    await outlook.getByRole("button", { name: "Save client ID" }).click();
+    await outlook.getByRole("button", { name: "Connect Outlook" }).click();
+    await outlook.getByRole("button", { name: "Check my inbox" }).click();
+    await page.getByText("1 new messages, 1 of them spam").waitFor();
+    await context.close();
+  },
+  async "WhatsApp export and extension download"() {
+    const { page, done } = await open("/connect");
+    await page.setInputFiles('input[aria-label="Exported chat"]', file("chat.txt", "text/plain", "12/11/26, 10:15 - Messages are end-to-end encrypted\n13/11/26, 10:16 - +44 7700 900123: Hi Mum, I dropped my phone, this is my new number. Can you pay a bill for me?\n13/11/26, 10:17 - Sam: Are we still leaving at nine on Saturday?"));
+    await page.getByText("2 chat messages checked").waitFor();
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download extension" }).click()]);
+    assert.equal(saved.suggestedFilename(), "spam-sentry-extension.zip");
+    if (process.env.KEEP_EXTENSION) await saved.saveAs(process.env.KEEP_EXTENSION);
+    await done();
+  },
   async "bad files explain themselves"() {
     const { page, done } = await open("/scan");
     await page.setInputFiles("input[type=file]", file("x.bin", "application/octet-stream", "\x00\x01\x02"));
@@ -131,6 +212,11 @@ const tests = {
       await page.getByRole("button", { name: "Parcel fee" }).click();
       await page.locator(".stamp.spam").waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const path of ["/connect", "/settings", "/mailbox"]) {
+        await page.goto(URL_ + path);
+        await page.locator("h1").waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} overflows at ${viewport.width}`);
+      }
       await done();
     }
   },

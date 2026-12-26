@@ -1,4 +1,5 @@
 import { ArchiveRestore, ArrowLeft, Paperclip, ShieldAlert, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Link } from "react-router";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ResultView, Tag } from "../components/Verdict.tsx";
 import type { Result } from "../engine/classify.ts";
@@ -114,7 +115,7 @@ export default function Mailbox() {
   const importer = (
     <>
       <button className="btn" disabled={!!busy} onClick={() => picker.current?.click()}><Upload /> {busy || "Add email files"}</button>
-      <input ref={picker} type="file" hidden multiple accept=".eml,.mbox,.txt,message/rfc822" onChange={(e) => { void bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <input ref={picker} type="file" hidden multiple accept=".eml,.mbox,.txt,.zip,message/rfc822" onChange={(e) => { void bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
     </>
   );
   if (!ready) return <main className="page" aria-busy="true" />;
@@ -125,8 +126,8 @@ export default function Mailbox() {
       {messages.length === 0 ? (
         <div className="empty">
           <h2>Nothing here yet</h2>
-          <p>Add .eml files, or an .mbox export from Gmail Takeout, Apple Mail or Thunderbird. Each message is checked and filed into Inbox or Spam. This page doesn't connect to your email account.</p>
-          <div className="actions">{importer}<button className="btn ghost" onClick={loadSamples}>Load sample messages</button></div>
+          <p>Add .eml files, or an .mbox export from Gmail Takeout, Apple Mail or Thunderbird. Each message is checked and filed into Inbox or Spam.</p>
+          <div className="actions"><Link className="btn" to="/connect">Connect Gmail or Outlook</Link>{importer}<button className="btn ghost" onClick={loadSamples}>Load sample messages</button></div>
         </div>
       ) : (
         <div className={current ? "mailbox reading" : "mailbox"}>

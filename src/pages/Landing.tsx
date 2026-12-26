@@ -123,6 +123,10 @@ function Stamps() {
           </li>
         ))}
       </ul>
+      <div className="connects">
+        <p>Or connect Gmail and Outlook and let it sort your inbox. There are WhatsApp and Telegram bots, a browser extension and an API too.</p>
+        <Link className="btn" to="/connect">See the connections</Link>
+      </div>
     </section>
   );
 }
@@ -156,7 +160,7 @@ export function Landing() {
       <section className="band private">
         <h2>Nobody else reads your mail</h2>
         <div>
-          <p>The detector downloads to your browser and does its work there. What you paste is never uploaded, and there's no account to make.</p>
+          <p>The detector downloads to your browser and does its work there. What you paste is never uploaded, and there's no account to make. If you connect Gmail or Outlook, mail comes straight from them to your browser.</p>
           <p>Saved messages live in this browser until you delete them. Once it has loaded, it works offline too.</p>
           <div className="actions"><Link className="btn" to="/scan">Check a message</Link></div>
         </div>

@@ -2,11 +2,13 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Header } from "./components/Chrome.tsx";
 import { Toasts } from "./components/Toasts.tsx";
+import { AutoSync } from "./connect/AutoSync.tsx";
 import { Landing } from "./pages/Landing.tsx";
 
 const Scan = lazy(() => import("./pages/Scan.tsx"));
 const Mailbox = lazy(() => import("./pages/Mailbox.tsx"));
 const Reports = lazy(() => import("./pages/Reports.tsx"));
+const Connect = lazy(() => import("./pages/Connect.tsx"));
 const Settings = lazy(() => import("./pages/Settings.tsx"));
 
 const TITLES: Record<string, string> = {
@@ -14,6 +16,7 @@ const TITLES: Record<string, string> = {
   "/scan": "Check a message · Spam Sentry",
   "/mailbox": "Mailbox · Spam Sentry",
   "/reports": "Reports · Spam Sentry",
+  "/connect": "Connect · Spam Sentry",
   "/settings": "Settings · Spam Sentry",
 };
 
@@ -57,6 +60,7 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <OnNavigate />
       <Header />
+      <AutoSync />
       <Boundary>
         <div id="main" tabIndex={-1}>
           <Suspense fallback={<main className="page" aria-busy="true" />}>
@@ -65,6 +69,7 @@ export function App() {
               <Route path="/scan" element={<Scan />} />
               <Route path="/mailbox" element={<Mailbox />} />
               <Route path="/reports" element={<Reports />} />
+              <Route path="/connect" element={<Connect />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/inbox" element={<Navigate to="/mailbox" replace />} />
               <Route path="/dashboard" element={<Navigate to="/reports" replace />} />

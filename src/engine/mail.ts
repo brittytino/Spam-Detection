@@ -49,8 +49,15 @@ export function decodeHeader(value: string): string {
     found = true;
     return decodeCharset(enc.toLowerCase() === "b" ? fromBase64(data) : fromQuoted(data.replace(/_/g, " ")), cs);
   });
-  // Raw 8-bit header: most likely UTF-8.
-  return (!found && /[\x80-\xff]/.test(out) ? decodeCharset(out, "utf-8") : out).trim();
+  // Raw 8-bit header: UTF-8 if the bytes are valid, otherwise leave it alone.
+  if (!found && /[\x80-\xff]/.test(out) && !/[\u0100-\uffff]/.test(out)) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes(out)).trim();
+    } catch {
+      // Already decoded, or latin-1.
+    }
+  }
+  return out.trim();
 }
 
 const ENTITIES: Record<string, string> = {
@@ -88,7 +95,7 @@ export function htmlToText(html: string): { text: string; links: MailLink[] } {
 const tidy = (s: string) =>
   s.replace(/\r\n?/g, "\n").replace(/[ \t\u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 
-type Headers = Record<string, string[]>;
+export type Headers = Record<string, string[]>;
 
 function split(raw: string): [Headers, string] {
   const m = /\r?\n\r?\n/.exec(raw);
@@ -106,7 +113,7 @@ const param = (header: string, name: string) => {
   return m ? (m[1] ?? m[2]) : "";
 };
 
-interface Bodies {
+export interface Bodies {
   plain: string[];
   html: string[];
   attachments: MailAttachment[];
@@ -155,7 +162,11 @@ export const looksLikeRawMail = (s: string) =>
 
 export function parseMail(raw: string): ParsedMail {
   const into: Bodies = { plain: [], html: [], attachments: [] };
-  const h = walk(raw.replace(/^(?:From .*\r?\n|\s+)/, ""), into);
+  return assemble(walk(raw.replace(/^(?:From .*\r?\n|\s+)/, ""), into), into);
+}
+
+/** Turns headers (lower-case names) and decoded bodies into a message. */
+export function assemble(h: Headers, into: Bodies): ParsedMail {
   const html = htmlToText(into.html.join("\n"));
   const plain = tidy(into.plain.join("\n\n"));
   const from = parseAddress(h.from?.[0] ?? "");

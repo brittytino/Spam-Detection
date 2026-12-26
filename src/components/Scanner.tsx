@@ -150,7 +150,7 @@ export function Scanner({ shared = false }: { shared?: boolean }) {
           <button className="btn" disabled={!text.trim() || !!busy} onClick={() => { setNote(""); void check(readPaste(text)); }}>Check message</button>
           <button className="btn ghost" onClick={() => picker.current?.click()}>Add image or email</button>
           {(text || image) && <button className="link" onClick={() => { reset(); setText(""); setImage(""); }}>Clear</button>}
-          <input ref={picker} type="file" hidden multiple accept="image/*,.eml,.mbox,.txt,message/rfc822" onChange={(e) => { void open([...(e.target.files ?? [])]); e.target.value = ""; }} />
+          <input ref={picker} type="file" hidden multiple accept="image/*,.eml,.mbox,.txt,.zip,message/rfc822" onChange={(e) => { void open([...(e.target.files ?? [])]); e.target.value = ""; }} />
         </div>
         <div className="examples">
           <span>Or try one:</span>

@@ -10,6 +10,15 @@ const port = Number(process.env.PORT ?? 4173);
 createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
   for (const rule of config.headers) if (new RegExp(`^${rule.source}$`).test(path)) for (const h of rule.headers) res.setHeader(h.key, h.value);
+  if (/^\/api\/[a-z]+$/.test(path)) {
+    const module = await import(`../api${path.slice(4)}.js`).catch(() => null);
+    const handler = module?.[req.method];
+    if (!handler) return res.writeHead(module ? 405 : 404).end();
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const answer = await handler(new Request(`http://localhost:${port}${req.url}`, { method: req.method, headers: req.headers, ...(chunks.length && { body: Buffer.concat(chunks) }) }));
+    return res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(Buffer.from(await answer.arrayBuffer()));
+  }
   const moved = config.redirects.find((r) => r.source === path);
   if (moved) return res.writeHead(308, { location: moved.destination }).end();
   const send = async (file) => {

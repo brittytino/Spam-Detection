@@ -77,7 +77,7 @@ export default function Settings() {
           <div className="actions">
             <button className="btn ghost" onClick={download}>Download backup</button>
             <button className="btn ghost" onClick={() => picker.current?.click()}>Restore backup</button>
-            <button className="btn danger" onClick={() => { if (confirm("Delete every saved message, sender and learned word from this browser?")) { void eraseEverything(); toast("Everything deleted"); } }}>Delete everything</button>
+            <button className="btn danger" onClick={() => { if (confirm("Delete every saved message, sender, learned word and connection from this browser?")) { void eraseEverything(); toast("Everything deleted"); } }}>Delete everything</button>
             <input ref={picker} type="file" hidden accept="application/json,.json" onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
         </div>

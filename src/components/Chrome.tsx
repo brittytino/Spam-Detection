@@ -1,3 +1,4 @@
+import { Settings2 } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { useStore } from "../store.ts";
 
@@ -24,7 +25,8 @@ export function Header() {
         <NavLink to="/scan">Check</NavLink>
         <NavLink to="/mailbox">Mailbox{unread > 0 && <b aria-label={`${unread} unread`}>{unread}</b>}</NavLink>
         <NavLink to="/reports">Reports</NavLink>
-        <NavLink to="/settings">Settings</NavLink>
+        <NavLink to="/connect">Connect</NavLink>
+        <NavLink to="/settings" aria-label="Settings" title="Settings"><Settings2 /></NavLink>
       </nav>
     </header>
   );

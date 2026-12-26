@@ -1,6 +1,6 @@
 # Spam Sentry
 
-Check a text, a screenshot or an email for scams. The detector runs entirely in the browser: no server, no account, no API keys.
+Check a text, a screenshot or an email for scams. The detector runs in the browser, so it works with no account and no API keys.
 
 Live: https://mail-spam-detection.vercel.app
 
@@ -8,6 +8,7 @@ Live: https://mail-spam-detection.vercel.app
 
 - **Check** pasted text, images (OCR), `.eml` files or raw email source, and see which parts led to the verdict
 - **Mailbox** that sorts `.eml` files or an `.mbox` export (up to 1,000 messages) into Inbox and Spam, with search, trash and undo
+- **Connects**, if you choose, to Gmail, Outlook, WhatsApp, Telegram, a browser extension and an API: see [docs/connect.md](docs/connect.md)
 - **Learns** on the device when you correct a verdict, and lets you trust or block senders
 - **Reports** on how much of your mail is spam, who sends it and what gives it away
 - **Works offline**, installs as an app, accepts shares on Android, and has a bookmark button for checking selected text on any page
@@ -30,7 +31,7 @@ npm run lint
 
 ## Deploy
 
-Import the repository in Vercel and deploy. `vercel.json` has every setting, there are no environment variables, and it is a static site, so it fits the free plan. If you use another domain, change the `og:image` address in `index.html`.
+Import the repository in Vercel and deploy. `vercel.json` has every setting, and no environment variables are required. It is a static site plus a few small functions for the optional bots and API. If you use another domain, change the `og:image` address in `index.html`.
 
 ## How the detector works
 
@@ -48,6 +49,8 @@ On 3,845 held-out messages it catches 94.4% of spam and wrongly flags 1.2% of ge
 | `src/engine/` | Tokeniser, word model, rule checks, email parser |
 | `src/scene/` | The Three.js scene on the landing page |
 | `src/pages/`, `src/components/` | Interface |
+| `src/connect/` | Gmail, Outlook, WhatsApp export and extension |
+| `api/`, `server/` | Optional bots and API; `server/engine.js` is built from `src/server.ts` |
 | `src/store.ts` | Messages and settings, kept in IndexedDB |
 | `training/` | Training and evaluation scripts |
 
