@@ -1,0 +1,8 @@
+{
+  "messages": 3845,
+  "accuracy": 0.9703511053315995,
+  "caught": 0.943900848010437,
+  "falseAlarms": 0.012110726643598616,
+  "trainedOn": 30156,
+  "vocabulary": 14000
+}
