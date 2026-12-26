@@ -8,6 +8,18 @@ Everything here is optional. Replace `https://your-site` with the address the ap
 | WhatsApp chat export, browser extension | Nobody | Stay in the browser |
 | Telegram bot, WhatsApp bot, API | Site owner | Through the site's server, not stored or logged by it |
 
+## Quick setup
+
+You create the accounts and copy their keys, and the script does the rest: it checks each key, makes the random secrets, and points the bots at your site.
+
+```bash
+npm run setup                             # asks for keys, writes .env.local
+# import .env.local in Vercel, then deploy
+npm run setup -- link https://your-site   # links Telegram and WhatsApp, tests the API
+```
+
+The sections below say where to find each key, and how to do it by hand. `.env.local` holds secrets: git ignores it, so don't share it.
+
 Set environment variables in Vercel under Project → Settings → Environment Variables, then redeploy.
 
 ## Gmail
@@ -47,7 +59,7 @@ WhatsApp gives no app access to personal chats. This is a separate business numb
 
 1. In [Meta for Developers](https://developers.facebook.com/), create an app and add **WhatsApp**.
 2. Set `WHATSAPP_TOKEN` (a permanent system-user token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_NUMBER` (with country code), and `WHATSAPP_VERIFY_TOKEN` (any random string).
-3. After redeploying, set the webhook to `https://your-site/api/whatsapp` with the same verify token, and subscribe to `messages`.
+3. For the setup script, also copy the app ID and the WhatsApp Business account ID. By hand: after redeploying, set the webhook to `https://your-site/api/whatsapp` with the same verify token, and subscribe to `messages`.
 
 Check Meta's current pricing and its policy on bots before opening it to the public. `WHATSAPP_API_VERSION` changes the API version from the default, `v27.0`.
 

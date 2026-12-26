@@ -16,7 +16,7 @@ Live: https://mail-spam-detection.vercel.app
 
 ## Run it
 
-Needs Node.js 22.18 or newer.
+Needs Node.js 22 (22.18 or newer).
 
 ```bash
 npm ci

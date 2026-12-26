@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": "22.x"
   },
   "scripts": {
     "ocr": "node scripts/copy-ocr.mjs",
@@ -14,7 +14,8 @@
     "build:server": "rolldown src/server.ts --file server/engine.js --format esm --platform neutral --minify",
     "prebuild": "npm run ocr && npm run build:server",
     "build": "tsc --noEmit && vite build",
-    "preview": "node scripts/serve.mjs",
+    "preview": "node --env-file-if-exists=.env.local scripts/serve.mjs",
+    "setup": "node scripts/setup.mjs",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "node e2e/run.mjs"
