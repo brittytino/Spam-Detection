@@ -2,8 +2,6 @@
 
 Check a text, a screenshot or an email for scams. The detector runs in the browser, so it works with no account and no API keys.
 
-Live: https://mail-spam-detection.vercel.app
-
 ## What it does
 
 - **Check** pasted text, images (OCR), `.eml` files or raw email source, and see which parts led to the verdict
