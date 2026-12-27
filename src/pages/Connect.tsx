@@ -6,7 +6,7 @@ import { readMailFile } from "../files.ts";
 import { addMessages, update, useStore } from "../store.ts";
 import { messageOf, toast } from "../toast.ts";
 
-const GUIDE = "https://github.com/brittytino/spam-detection/blob/main/docs/connect.md";
+const GUIDE = "https://github.com/brittytino/browser-spam-scam-detector/blob/main/docs/connect.md";
 interface Status { telegram: { username: string } | null; whatsapp: { number: string } | null; api: boolean }
 
 function Service({ name, state, on, children }: { name: string; state: string; on?: boolean; children: ReactNode }) {

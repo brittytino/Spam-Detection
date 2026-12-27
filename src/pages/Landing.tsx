@@ -169,7 +169,7 @@ export function Landing() {
         <span>Spam Sentry</span>
         <nav aria-label="Footer">
           <Link to="/scan">Check</Link><Link to="/mailbox">Mailbox</Link><Link to="/reports">Reports</Link><Link to="/settings">Settings</Link>
-          <a href="https://github.com/brittytino/spam-detection">Source code</a>
+          <a href="https://github.com/brittytino/browser-spam-scam-detector">Source code</a>
         </nav>
       </footer>
     </main>
