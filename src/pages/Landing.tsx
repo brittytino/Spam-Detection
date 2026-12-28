@@ -170,6 +170,7 @@ export function Landing() {
         <nav aria-label="Footer">
           <Link to="/scan">Check</Link><Link to="/mailbox">Mailbox</Link><Link to="/reports">Reports</Link><Link to="/settings">Settings</Link>
           <a href="https://github.com/brittytino/browser-spam-scam-detector">Source code</a>
+          <a href="https://tinobritty.in">Made by Tino Britty</a>
         </nav>
       </footer>
     </main>
